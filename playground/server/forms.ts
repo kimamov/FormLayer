@@ -154,8 +154,8 @@ const conditional = simple((v, c) => {
 const repeatable = simple((v, c) => {
   if (c.required(v, 'organizerEmail', 'Enter the organizer’s email address.')) c.email(v, 'organizerEmail');
   const rows = [...new Set(Object.keys(v).filter((k) => k.startsWith('participants.')).map((k) => k.split('.')[1]))];
-  if (rows.length === 0) c.add('__form', 'Add at least one participant.');
-  if (rows.length > 5) c.add('__form', 'You can register at most 5 participants.');
+  // Group errors are keyed by the group name and render on the repeatable group.
+  if (rows.length === 0 || rows.length > 5) c.add('participants', 'Add 1 to 5 participants.');
   const seen = new Map<string, string>();
   for (const row of rows) {
     c.required(v, `participants.${row}.name`, 'Enter the participant’s name.');

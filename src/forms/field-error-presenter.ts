@@ -96,18 +96,30 @@ export class FieldErrorPresenter<THost = unknown> {
       if (el) return el;
     }
 
-    const groupContainer = this.wrapper.querySelector('[role="radiogroup"], [role="group"]');
+    const groupContainer = this.own('[role="radiogroup"], [role="group"]');
     if (groupContainer?.id) {
       const el = document.getElementById(`${groupContainer.id}-errors`);
       if (el) return el;
     }
 
     if (this.options.errorsSelector) {
-      const el = this.wrapper.querySelector<HTMLElement>(this.options.errorsSelector);
+      const el = this.own(this.options.errorsSelector);
       if (el) return el;
     }
 
-    return this.wrapper.querySelector(`.${this.options.classes?.errorMessage ?? CSS_CLASSES.errorMsgClass}`);
+    return this.own(`.${this.options.classes?.errorMessage ?? CSS_CLASSES.errorMsgClass}`);
+  }
+
+  /**
+   * First match inside the wrapper that belongs to this field, not to a field
+   * nested in it (a repeatable group holds its rows' fields).
+   */
+  private own(selector: string): HTMLElement | null {
+    for (const el of Array.from(this.wrapper.querySelectorAll<HTMLElement>(selector))) {
+      const owner = el.closest('[data-form-field]');
+      if (owner === this.wrapper || owner === null || !this.wrapper.contains(owner)) return el;
+    }
+    return null;
   }
 
   private addErrorsToDescribedBy(input: HTMLElement): void {

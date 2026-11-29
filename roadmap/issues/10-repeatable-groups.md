@@ -23,17 +23,19 @@ The same as the playground, with `data-fl-*` names:
 
 ## Scope
 
-- [ ] Built-in repeatable behaviour (in core or as a small plugin without dependencies):
+- [x] Built-in repeatable behaviour (in core or as a small plugin without dependencies):
   - add and remove rows;
   - `__INDEX__` replacement, with a monotonically increasing index (the server must accept gaps);
   - renumbering of `[data-fl-repeatable-number]`;
   - min/max on the add and remove buttons;
   - add/remove buttons are hidden until enhanced, so no-JS users get the server-rendered rows.
-- [ ] Focus: the first control of a new row; after a removal, the next row or the add button.
-- [ ] Announce "Participant 2 added/removed" through the page's live region (see the CSS/error-summary issue).
-- [ ] **Group as a field:** the group registers as a field (value = number of rows), so group rules (`Count`) and server errors keyed by the group name (`participants`) have a place to render.
-- [ ] Events: `formlayer:row-added` and `formlayer:row-removed` (cancelable before removal).
-- [ ] TYPO3: document how a repeatable container maps to EXT:form (for example via a repeatable-container extension), and the expected server error keys.
+- [x] Focus: the first control of a new row; after a removal, the next row or the add button.
+- [x] Announce "Participant 2 added/removed" through the page's live region (see the CSS/error-summary issue).
+- [x] **Group as a field:** the group registers as a field (value = number of rows), so group rules (`Count`) and server errors keyed by the group name (`participants`) have a place to render.
+- [x] Events: `formlayer:row-added` and `formlayer:row-removed` (cancelable before removal).
+- [x] TYPO3: document how a repeatable container maps to EXT:form (for example via a repeatable-container extension), and the expected server error keys.
+
+Built as `formlayer-plugin-repeatable` (no dependencies), with `data-field-type="repeatable"` on the group wrapper and `data-fl-part` names (`list`, `item`, `template`, `add`, `remove`, `number`) like the combobox. Removal dispatches `formlayer:row-remove` (cancelable) before and `formlayer:row-removed` after. Limits default to the `Count` rule. Also fixed on the way: TYPO3 error keys for nested names map to dotted paths, and error container lookups skip nested fields' containers.
 
 ## Acceptance criteria
 
