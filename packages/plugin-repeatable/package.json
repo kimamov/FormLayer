@@ -1,0 +1,34 @@
+{
+  "name": "formlayer-plugin-repeatable",
+  "version": "0.4.0",
+  "description": "Repeatable field groups (add/remove rows) for FormLayer",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "formlayer": "^0.4.0"
+  },
+  "devDependencies": {
+    "formlayer": "file:../..",
+    "typescript": "~6.0.2",
+    "vite": "^8.0.10",
+    "vite-plugin-dts": "^4.5.4"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false
+}

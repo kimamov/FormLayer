@@ -11,6 +11,7 @@ Context for AI agents working in the **FormLayer** npm monorepo.
 | `formlayer-plugin-client-variants` | `packages/plugin-client-variants/` | **None** |
 | `formlayer-plugin-datepicker` | `packages/plugin-datepicker/` | `air-datepicker` |
 | `formlayer-plugin-altcha` | `packages/plugin-altcha/` | `altcha` |
+| `formlayer-plugin-repeatable` | `packages/plugin-repeatable/` | **None** |
 
 Core `formlayer` must never import `air-datepicker`, `altcha`, or other third-party libraries. Optional plugins live in separate packages with their own dependencies.
 
@@ -23,12 +24,14 @@ import { registerComboboxPlugin } from 'formlayer-plugin-combobox';
 import { registerClientVariantsPlugin } from 'formlayer-plugin-client-variants';
 import { registerDatepickerPlugin } from 'formlayer-plugin-datepicker';
 import { registerTypo3AltchaPlugin } from 'formlayer-plugin-altcha/typo3';
+import { registerRepeatablePlugin } from 'formlayer-plugin-repeatable';
 import { initTypo3Forms } from 'formlayer/typo3';
 
 registerComboboxPlugin();
 registerClientVariantsPlugin();
 registerDatepickerPlugin();
 registerTypo3AltchaPlugin();
+registerRepeatablePlugin();
 initTypo3Forms();
 ```
 

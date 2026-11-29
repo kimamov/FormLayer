@@ -103,3 +103,4 @@ function resolveServerValidation(
   if (!option?.validate) return { ...defaults, ...option, validate: defaults.validate } as ServerValidationOptions;
   return option as ServerValidationOptions;
 }
+export { typo3KeyToFieldName } from './field-names';

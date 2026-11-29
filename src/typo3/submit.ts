@@ -1,6 +1,7 @@
 import type { FormSubmitFunction } from '../forms/types';
 import type { SubmissionResult } from '../forms/submission';
 import type { Typo3AjaxFormResponse, Typo3FormsHooks } from './types';
+import { typo3KeyToFieldName } from './field-names';
 
 function updateHiddenField(formEl: HTMLFormElement, selector: string, value: string): void {
   const input = formEl.querySelector<HTMLInputElement>(selector);
@@ -28,7 +29,7 @@ export function typo3ErrorsToResult(errors: Record<string, string[]> | undefined
       form.push(...list);
       continue;
     }
-    const name = key.match(/\[([^\]]+)\]$/)?.[1] ?? key;
+    const name = typo3KeyToFieldName(key);
     (fields[name] ??= []).push(...list);
   }
   return { fields, form };

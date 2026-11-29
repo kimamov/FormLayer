@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Repeatable group · FormLayer playground</title>
   <script type="module" src="/src/main.ts"></script>
-  <script type="module" src="/src/integrator/repeatable.ts"></script>
 </head>
 <body>
 <main>
@@ -13,7 +12,7 @@
   <h1 id="repeatable-title">Workshop registration</h1>
 
   <aside class="scenario-notes">
-    <p><strong>Exercises:</strong> rows added and removed from a <code>&lt;template&gt;</code>, row fields named <code>participants[0][email]</code> ↔ field <code>participants.0.email</code>, per-row server errors, group limits (1 to 5 rows), and focus and announcements. The add/remove behaviour is integrator code (<code>src/integrator/repeatable.ts</code>) because FormLayer has no repeatable groups.</p>
+    <p><strong>Exercises:</strong> rows added and removed from a <code>&lt;template&gt;</code>, row fields named <code>participants[0][email]</code> ↔ field <code>participants.0.email</code>, per-row server errors, group limits (1 to 5 rows), and focus and announcements. Add/remove, numbering, limits, focus and announcements come from <code>formlayer-plugin-repeatable</code>; there is no integrator script.</p>
     <p><strong>Try:</strong> give two participants the same email address. The server rejects the second one.</p>
   </aside>
 
@@ -27,13 +26,15 @@
       <p id="organizer-email-errors" class="invalid-feedback"></p>
     </div>
 
-    <section aria-labelledby="participants-title" data-repeatable data-min="1" data-max="5">
+    <section aria-labelledby="participants-title" data-form-field="participants" data-field-type="repeatable"
+             data-item-label="Participant" data-min="1" data-max="5"
+             data-validate='[{"type":"Count","options":{"minimum":1,"maximum":5,"message":"Add 1 to 5 participants."}}]'>
       <h2 id="participants-title">Participants</h2>
       <p class="hint">1 to 5 participants.</p>
 
-      <div data-repeatable-list>
-        <fieldset class="repeatable-item" data-repeatable-item>
-          <legend>Participant <span data-repeatable-number>1</span></legend>
+      <div data-fl-part="list">
+        <fieldset class="repeatable-item" data-fl-part="item">
+          <legend>Participant <span data-fl-part="number">1</span></legend>
           <div class="field" data-form-field="participants.0.name"
                data-validate='[{"type":"NotEmpty","options":{"message":"Enter the participant’s name."}}]'>
             <label for="participants-0-name">Full name <span aria-hidden="true">*</span></label>
@@ -46,13 +47,13 @@
             <input id="participants-0-email" name="participants[0][email]" type="email" autocomplete="off" required autocorrect="off" autocapitalize="none" spellcheck="false">
             <p id="participants-0-email-errors" class="invalid-feedback"></p>
           </div>
-          <button type="button" class="secondary" data-repeatable-remove hidden>Remove participant</button>
+          <button type="button" class="secondary" data-fl-part="remove" hidden>Remove participant <span data-fl-part="number"></span></button>
         </fieldset>
       </div>
 
-      <template data-repeatable-template>
-        <fieldset class="repeatable-item" data-repeatable-item>
-          <legend>Participant <span data-repeatable-number></span></legend>
+      <template data-fl-part="template">
+        <fieldset class="repeatable-item" data-fl-part="item">
+          <legend>Participant <span data-fl-part="number"></span></legend>
           <div class="field" data-form-field="participants.__INDEX__.name"
                data-validate='[{"type":"NotEmpty","options":{"message":"Enter the participant’s name."}}]'>
             <label for="participants-__INDEX__-name">Full name <span aria-hidden="true">*</span></label>
@@ -65,12 +66,12 @@
             <input id="participants-__INDEX__-email" name="participants[__INDEX__][email]" type="email" autocomplete="off" required autocorrect="off" autocapitalize="none" spellcheck="false">
             <p id="participants-__INDEX__-email-errors" class="invalid-feedback"></p>
           </div>
-          <button type="button" class="secondary" data-repeatable-remove hidden>Remove participant</button>
+          <button type="button" class="secondary" data-fl-part="remove" hidden>Remove participant <span data-fl-part="number"></span></button>
         </fieldset>
       </template>
 
-      <button type="button" class="secondary" data-repeatable-add hidden>Add participant</button>
-      <p class="visually-hidden" role="status" data-repeatable-status></p>
+      <p id="participants-errors" class="invalid-feedback"></p>
+      <button type="button" class="secondary" data-fl-part="add" hidden>Add participant</button>
     </section>
 
     <div class="actions">

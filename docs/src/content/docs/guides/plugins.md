@@ -58,6 +58,16 @@ import 'formlayer-plugin-combobox/style.css';
 registerComboboxPlugin();
 ```
 
+### Repeatable groups
+
+Requires [`formlayer-plugin-repeatable`](https://www.npmjs.com/package/formlayer-plugin-repeatable). Users add and remove rows of fields from a `<template>`, with numbering, limits, focus and announcements. The group is a field itself, so a `Count` rule checks the number of rows. See [Repeatable Groups](/guides/repeatable-groups/).
+
+```typescript
+import { registerRepeatablePlugin } from 'formlayer-plugin-repeatable';
+
+registerRepeatablePlugin();
+```
+
 ### Datepicker
 
 Requires [`formlayer-plugin-datepicker`](https://www.npmjs.com/package/formlayer-plugin-datepicker):

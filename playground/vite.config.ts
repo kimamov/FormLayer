@@ -20,6 +20,7 @@ export default defineConfig({
       { find: /^formlayer-plugin-combobox\/style\.css$/, replacement: r('packages/plugin-combobox/src/style.css') },
       { find: /^formlayer-plugin-combobox$/, replacement: r('packages/plugin-combobox/src/index.ts') },
       { find: /^formlayer-plugin-client-variants$/, replacement: r('packages/plugin-client-variants/src/index.ts') },
+      { find: /^formlayer-plugin-repeatable$/, replacement: r('packages/plugin-repeatable/src/index.ts') },
     ],
   },
   server: {

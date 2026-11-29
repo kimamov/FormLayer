@@ -56,12 +56,14 @@ import { registerComboboxPlugin } from 'formlayer-plugin-combobox';
 import { registerClientVariantsPlugin } from 'formlayer-plugin-client-variants';
 import { registerDatepickerPlugin } from 'formlayer-plugin-datepicker';
 import { registerTypo3AltchaPlugin } from 'formlayer-plugin-altcha/typo3';
+import { registerRepeatablePlugin } from 'formlayer-plugin-repeatable';
 import { initTypo3Forms } from 'formlayer/typo3';
 
 registerComboboxPlugin();
 registerClientVariantsPlugin();
 registerDatepickerPlugin();
 registerTypo3AltchaPlugin();
+registerRepeatablePlugin();
 initTypo3Forms();
 ```
 
@@ -83,6 +85,7 @@ initTypo3Forms();
 | `formlayer-plugin-combobox` | `data-field-type="combobox"` (accessible select) |
 | `formlayer-plugin-client-variants` | Conditional field visibility via `data-client-variants` |
 | `formlayer-plugin-datepicker` | `data-field-type="datepicker"` (Air Datepicker) |
+| `formlayer-plugin-repeatable` | `data-field-type="repeatable"` (add/remove rows of fields) |
 | `formlayer-plugin-altcha` | Generic ALTCHA plugin |
 | `formlayer-plugin-altcha/typo3` | TYPO3 ALTCHA integration |
 

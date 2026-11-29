@@ -35,6 +35,7 @@ export default defineConfig({
 						{ label: 'Loading State', slug: 'guides/loading-state' },
 						{ label: 'Plugins', slug: 'guides/plugins' },
 						{ label: 'Combobox', slug: 'guides/combobox' },
+						{ label: 'Repeatable Groups', slug: 'guides/repeatable-groups' },
 						{ label: 'Creating Custom Fields', slug: 'guides/custom-fields' },
 						{ label: 'Standalone Fields', slug: 'guides/standalone-fields' },
 					],

@@ -4,6 +4,7 @@ import type {
   ServerValidationResult,
 } from '../forms/server-validation';
 import { isTypo3AjaxSubmitEnabled } from './submit';
+import { typo3KeyToFieldName } from './field-names';
 
 export interface Typo3ServerValidationOptions {
   /** Default mode; `data-server-validation` on the `<form>` overrides it. Default `client` (off). */
@@ -80,9 +81,10 @@ export function normalizeTypo3ValidationResponse(data: unknown, requested: strin
       form.push(...messages(value));
       continue;
     }
+    const mapped = typo3KeyToFieldName(key);
     const name = requested.includes(key)
       ? key
-      : requested.find((f) => key.endsWith(`[${f}]`)) ?? key.match(/\[([^\]]+)\]$/)?.[1] ?? key;
+      : requested.includes(mapped) ? mapped : requested.find((f) => key.endsWith(`[${f}]`)) ?? mapped;
     if (!requested.includes(name)) continue;
     (fields[name] ??= []).push(...messages(value));
   }

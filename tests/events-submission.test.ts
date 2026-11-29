@@ -222,6 +222,20 @@ describe('TYPO3 mapping', () => {
     })).toEqual({ fields: { email: ['Taken.'], name: ['Required.'] }, form: ['Spam.', 'Also form.'] });
   });
 
+  it('keeps nested names (repeatable rows) as dotted paths', () => {
+    expect(typo3ErrorsToResult({
+      'tx_form_formframework[workshop][participants][1][email]': ['Duplicate.'],
+      'participants[2][name]': ['Required.'],
+      'participants.3.name': ['Required.'],
+      'tx_form_formframework[workshop][participants]': ['Add 1 to 5 participants.'],
+    }).fields).toEqual({
+      'participants.1.email': ['Duplicate.'],
+      'participants.2.name': ['Required.'],
+      'participants.3.name': ['Required.'],
+      participants: ['Add 1 to 5 participants.'],
+    });
+  });
+
   it('shows a TYPO3 error that is not tied to a field in the form error container', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
       valid: false, errors: { __form: ['Your message was flagged as spam.'] },

@@ -12,7 +12,7 @@
  * Needs Playwright with Chromium (`npm i -D playwright && npx playwright install chromium`).
  */
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
@@ -359,7 +359,7 @@ const scenarios = [
         id: 'R1', roadmap: '—',
         title: 'Adding a participant registers the new row’s fields',
         async run(page) {
-          await page.click('[data-repeatable-add]');
+          await page.click('[data-fl-part="add"]');
           await wait(200);
           return { pass: (await fieldNames(page, 'repeatable')).includes('participants.1.name') };
         },
@@ -368,7 +368,7 @@ const scenarios = [
         id: 'R2', roadmap: '—',
         title: 'The new row is validated on submit',
         async run(page) {
-          await page.click('[data-repeatable-add]');
+          await page.click('[data-fl-part="add"]');
           await page.fill('#organizer-email', 'ada@example.com');
           await page.fill('#participants-0-name', 'Ada');
           await page.fill('#participants-0-email', 'ada@example.com');
@@ -381,9 +381,9 @@ const scenarios = [
         id: 'R3', roadmap: '—',
         title: 'Removing a row unregisters its fields',
         async run(page) {
-          await page.click('[data-repeatable-add]');
+          await page.click('[data-fl-part="add"]');
           await wait(100);
-          await page.locator('[data-repeatable-remove]').nth(1).click();
+          await page.locator('[data-fl-part="remove"]').nth(1).click();
           await wait(200);
           return { pass: !(await fieldNames(page, 'repeatable')).includes('participants.1.name') };
         },
@@ -392,7 +392,7 @@ const scenarios = [
         id: 'R4', roadmap: '—',
         title: 'A per-row server error (`participants.1.email`) appears on the right row',
         async run(page) {
-          await page.click('[data-repeatable-add]');
+          await page.click('[data-fl-part="add"]');
           await page.fill('#organizer-email', 'ada@example.com');
           for (const i of [0, 1]) {
             await page.fill(`#participants-${i}-name`, `Person ${i}`);
@@ -405,10 +405,81 @@ const scenarios = [
       {
         id: 'R5', roadmap: '10',
         title: 'Repeatable groups (add/remove, numbering, limits, focus, announcements) work without integrator code',
-        async run() {
-          const source = readFileSync(resolve(here, 'src/integrator/repeatable.ts'), 'utf8');
-          const lines = source.split('\n').filter((l) => l.trim() && !/^\s*(\/\/|\/\*|\*)/.test(l)).length;
-          return { pass: false, note: `${lines} lines of integrator code (src/integrator/repeatable.ts)` };
+        async run(page) {
+          const integrator = existsSync(resolve(here, 'src/integrator/repeatable.ts'));
+          await page.click('[data-fl-part="add"]');
+          await wait(100);
+          const added = await page.evaluate(() => ({
+            focus: document.activeElement?.id,
+            numbers: [...document.querySelectorAll('legend [data-fl-part="number"]')].map((el) => el.textContent),
+            announced: document.querySelector('[data-fl-live-region]')?.textContent ?? '',
+          }));
+          await wait(600);
+          const announced = await page.evaluate(() => document.querySelector('[data-fl-live-region]')?.textContent ?? '');
+          await page.locator('[data-fl-part="remove"]').nth(0).click();
+          await wait(100);
+          const removed = await page.evaluate(() => ({
+            focus: document.activeElement?.id,
+            numbers: [...document.querySelectorAll('legend [data-fl-part="number"]')].map((el) => el.textContent),
+            removeDisabled: document.querySelector('[data-fl-part="remove"]').disabled,
+          }));
+          const pass = !integrator
+            && added.focus === 'participants-1-name' && added.numbers.join() === '1,2'
+            && announced === 'Participant 2 added.'
+            && removed.focus === 'participants-1-name' && removed.numbers.join() === '1' && removed.removeDisabled;
+          return { pass, note: pass ? '' : JSON.stringify({ integrator, added, announced, removed }) };
+        },
+      },
+      {
+        id: 'R6', roadmap: '10',
+        title: 'The group stops at 5 rows: the add button is disabled and no 6th row appears',
+        async run(page) {
+          for (let i = 0; i < 6; i++) await page.click('[data-fl-part="add"]', { timeout: 500 }).catch(() => {});
+          await wait(100);
+          const state = await page.evaluate(() => ({
+            rows: document.querySelectorAll('[data-fl-part="list"] [data-fl-part="item"]').length,
+            disabled: document.querySelector('[data-fl-part="add"]').disabled,
+          }));
+          const pass = state.rows === 5 && state.disabled;
+          return { pass, note: pass ? '' : JSON.stringify(state) };
+        },
+      },
+      {
+        id: 'R7', roadmap: '10',
+        title: 'With no rows rendered, submitting shows the group’s `Count` error and focuses the add button',
+        // The server rendered no rows (e.g. an optional group made required).
+        initScript: () => document.addEventListener('DOMContentLoaded', () => {
+          document.querySelectorAll('#repeatable [data-fl-part="list"] [data-fl-part="item"]').forEach((row) => row.remove());
+        }),
+        async run(page) {
+          await page.fill('#organizer-email', 'ada@example.com');
+          await submit(page);
+          await wait(300);
+          const state = await page.evaluate(() => ({
+            error: document.querySelector('#participants-errors').textContent.trim(),
+            focus: document.activeElement?.getAttribute('data-fl-part'),
+            describedBy: document.querySelector('[data-fl-part="add"]').getAttribute('aria-describedby'),
+          }));
+          const pass = state.error === 'Add 1 to 5 participants.' && state.focus === 'add' && state.describedBy?.includes('participants-errors');
+          return { pass, note: pass ? '' : JSON.stringify(state) };
+        },
+      },
+      {
+        id: 'R8', roadmap: '10',
+        title: 'axe-core finds no WCAG 2.1 A/AA violations with a group error and an added row',
+        initScript: () => document.addEventListener('DOMContentLoaded', () => {
+          document.querySelectorAll('#repeatable [data-fl-part="list"] [data-fl-part="item"]').forEach((row) => row.remove());
+        }),
+        async run(page) {
+          await submit(page);
+          await wait(300);
+          await page.click('[data-fl-part="add"]');
+          await page.addScriptTag({ path: require.resolve('axe-core') });
+          const violations = await page.evaluate(async () => {
+            const result = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] });
+            return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
+          });
+          return { pass: violations.length === 0, note: violations.join(', ') };
         },
       },
     ],
