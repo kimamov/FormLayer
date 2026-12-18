@@ -115,7 +115,7 @@ initTypo3Forms({ serverValidation: { mode: 'client+server', debounceMs: 400 } })
 initTypo3Forms({ serverValidation: false });               // never
 ```
 
-The transport posts the whole form to its `action` with `X-Form-Ajax: 1` and `X-Form-Validate: <field>,<field>`. It maps answers keyed by element identifier or by full name (`tx_form_formframework[contact][email]`) onto the fields. The sitepackage middleware needs a validate-only branch for this; see [Backend (PHP) › Validate-only requests](/guides/typo3-backend/#validate-only-requests).
+The transport posts the whole form to its `action` with `X-Form-Ajax: 1` and `X-Form-Validate: <field>,<field>`. It maps answers keyed by element identifier or by full name (`tx_form_formframework[contact][email]`) onto the fields. The sitepackage middleware answers these in its validate-only branch; see [Backend (PHP) › Validate-only requests](/guides/typo3-backend/#validate-only-requests) for status codes, rate limiting and server-only validators.
 
 ## Try it
 

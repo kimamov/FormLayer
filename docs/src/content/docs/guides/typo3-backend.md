@@ -120,12 +120,12 @@ X-Form-Ajax: 1
 X-Form-Validate: email,username
 ```
 
-The middleware needs a branch for requests carrying `X-Form-Validate`:
+`AjaxFormSubmitMiddleware` handles these requests in its own branch:
 
-1. Bind `FormRuntime` exactly as for an AJAX submit and **validate the current page**.
-2. Do **not** advance the page, update `__state`, render, or run finishers. Nothing is saved or sent.
-3. Strip errors on fields disabled by client variants, as for submits.
-4. Return only the requested fields:
+1. Binds `FormRuntime` exactly as for an AJAX submit and **validates the page the visitor is on** (the last displayed page from `__state`). `__currentPage` is set to the next page internally, because a request without a pressed button would otherwise count as "went back", and TYPO3 skips validation for that.
+2. Does **not** advance the page, return or change `__state`, render, or run finishers. Nothing is saved and no mail is sent.
+3. Strips errors on fields disabled by client variants, as for submits.
+4. Returns only the requested fields:
 
 ```json
 {
@@ -134,11 +134,79 @@ The middleware needs a branch for requests carrying `X-Form-Validate`:
 }
 ```
 
-Keys may be element identifiers or full names (`tx_form_formframework[contact][email]`). `[]` or a missing key means valid. `form` holds errors that belong to no single field. Use `400` for malformed requests, as for submits.
+Keys are the names the client sent: element identifiers or full names (`tx_form_formframework[contact][email]`). `[]` means valid. `form` holds errors that belong to no single field.
 
-Validate-only requests can be sent while the user types, so rate-limit them like other public endpoints. They must never trigger finishers or mails.
+| Status | When |
+|--------|------|
+| `200` | Validation ran, even if fields have errors |
+| `400` | Missing or malformed `X-Form-Validate` (empty, invalid names, more than 100 fields), missing form data, or a missing or tampered `__state` |
+| `429` | Per-IP rate limit hit (with `Retry-After`) |
+| `500` | Unexpected error; the body has no details |
 
-To mark validators that only exist in PHP, `sitepackage:form.validationData` should emit them with `"server": true`, for example `{"type":"UniqueEmail","server":true}`. The client then skips them silently and leaves them to these requests.
+The browser keeps its client-side result for any status other than `200`.
+
+### Side effects it avoids
+
+- **Honeypot:** `FormRuntime::bind()` writes a new honeypot field name into the visitor's session. The middleware restores the previous name afterwards, so the honeypot in the page the visitor sees keeps working on submit.
+- **File uploads:** uploaded files are not mapped, because mapping an upload stores it. File fields always come back valid from these requests; their client rules (`FileSize`, `MimeType`) and the submit still check them.
+
+### Rate limiting
+
+Validate-only requests can be sent while the visitor types, so they are rate limited per IP: 120 per minute (sliding window) by default. Change the limit in `config/system/additional.php`:
+
+```php
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['rateLimiter']['sitepackage-form-validate'] = [
+    'limit' => 300,
+    // or 'policy' => 'no_limit',
+];
+```
+
+A validator that queries the database or an API (such as "email not already registered") can also tell an attacker whether a value exists. Keep such checks to data that is harmless to reveal, or check it on submit only.
+
+### Server-only validators
+
+`sitepackage:form.validationData` emits validators that have no FormLayer client validator with `"server": true`:
+
+```json
+[{"type":"EmailAddress"},{"type":"NotEmpty"},{"type":"UniqueEmail","server":true}]
+```
+
+The client skips those rules and leaves them to these requests and to the submit. A custom PHP validator that **does** have a TypeScript twin (registered with `registerValidator()`) implements `ClientMirroredValidatorInterface`, and is then emitted as a normal client rule:
+
+```php
+final class PostalCodeValidator extends AbstractValidator implements ClientMirroredValidatorInterface
+{
+    public static function getClientValidatorType(): string
+    {
+        return 'PostalCode';
+    }
+    // ...
+}
+```
+
+### Turning it on for a form
+
+Set `renderingOptions.serverValidation` in the form definition. The Form template renders it as `data-server-validation`. AJAX submission must be on for the content element (the "Use AJAX submission" setting).
+
+```yaml
+type: Form
+identifier: registration
+renderingOptions:
+  serverValidation: 'client+server'
+renderables:
+  - type: Page
+    identifier: page-1
+    renderables:
+      - type: Email
+        identifier: email
+        label: 'Email address'
+        validators:
+          - identifier: NotEmpty
+          - identifier: EmailAddress
+          - identifier: UniqueEmail   # PHP only, checked on blur
+```
+
+The sitepackage ships `UniqueEmail` (no `fe_users` record with that email) as an example, and `Resources/Private/FormDefinitions/server-validation-example.form.yaml` uses it.
 
 ## Fluid Templates
 
@@ -176,19 +244,19 @@ Forms without this checkbox use the standard full-page POST flow.
 
 `ClientVariantsValidationListener` listens to `AfterCurrentPageIsResolvedEvent` and disables form elements whose `clientVariants` conditions are not met **before** TYPO3 validates the page.
 
-This mirrors the frontend `ClientVariantsPlugin` behavior. The middleware additionally strips validation errors for disabled fields so hidden conditional fields do not block submission.
+`ClientVariantsResolver` decides which elements are disabled. The listener and the middleware (which strips errors on disabled fields) both use it, and it follows the frontend `ClientVariantsPlugin` rules:
 
-To match the frontend exactly:
+- **Containers:** a failing `clientVariants` condition on a section or fieldset disables every element inside it.
+- **Hidden means empty:** a disabled element counts as empty in other elements' conditions. Conditions are evaluated again until the set of disabled elements stops changing, so chains settle the same way on both sides. Circular conditions stop after as many rounds as there are conditions.
 
-- **Containers:** a `clientVariants` condition on a section or fieldset must disable every element inside it when it fails, the way the frontend hides the whole group.
-- **Hidden means empty:** a disabled element must count as empty in other elements' conditions, so chains of conditions settle the same way on both sides. The `__clientVariantsDisabled` field sent by the browser lists the fields it hid, which is useful for logging differences, but the server should evaluate the conditions itself.
+The `__clientVariantsDisabled` field sent by the browser lists the fields it hid. It is useful for logging differences, but the server evaluates the conditions itself.
 
 ## ViewHelpers
 
 | ViewHelper | Purpose |
 |------------|---------|
 | `sitepackage:form.mergeAjaxSetting` | Merges FlexForm `useAjax` into form definition `renderingOptions` |
-| `sitepackage:form.validationData` | Outputs `data-validate` JSON for form fields |
+| `sitepackage:form.validationData` | Outputs `data-validate` JSON for form fields (`"server": true` for PHP-only validators) |
 | `sitepackage:form.clientVariantsData` | Outputs `clientVariants` JSON for conditional fields |
 
 ## Error Handling
@@ -212,5 +280,8 @@ On network failure or non-JSON responses, the frontend falls back to native form
 | `Classes/EventListener/AddAjaxFlexFormFieldListener.php` | FlexForm AJAX checkbox |
 | `Classes/ViewHelpers/Form/MergeAjaxSettingViewHelper.php` | Merge `useAjax` into definition |
 | `Classes/EventListener/ClientVariantsValidationListener.php` | Server-side client variant disabling |
+| `Classes/Expression/ClientVariantsResolver.php` | Client variant rules shared by listener and middleware |
+| `Classes/Middleware/ValidateOnlyFields.php` | `X-Form-Validate` parsing and error filtering |
+| `Classes/Validation/UniqueEmailValidator.php` | Server-only example validator |
 | `Resources/Private/Frontend/Templates/Form.fluid.html` | AJAX form wrapper template |
 | `Resources/Private/Frontend/Templates/Render.fluid.html` | Plugin render entry point |
